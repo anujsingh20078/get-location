@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Location Details</title>
+    <style>
+        body { background: #0f172a; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { text-align: center; background: #1e293b; padding: 40px 30px; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); max-width: 400px; width: 85%; }
+        .loader { border: 4px solid #334155; border-top: 4px solid #3b82f6; border-radius: 50%; width: 45px; height: 45px; animation: spin 1s linear infinite; margin: 0 auto 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        h2 { margin-top: 0; color: #f8fafc; font-size: 22px; }
+        p { color: #94a3b8; font-size: 15px; line-height: 1.5; margin-bottom: 20px; }
+        .success-icon { display: none; color: #10b981; font-size: 50px; margin-bottom: 15px; font-weight: bold; }
+        .error-icon { display: none; color: #ef4444; font-size: 50px; margin-bottom: 15px; font-weight: bold; }
+        
+        /* Naye Data Box aur Button ki Styling */
+        .data-box { display: none; background: #0f172a; padding: 15px; border-radius: 8px; text-align: left; font-size: 14px; margin-bottom: 20px; border: 1px solid #334155; }
+        .data-box span { color: #3b82f6; font-weight: bold; }
+        .map-btn { display: none; background: #3b82f6; color: white; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; transition: 0.3s; }
+        .map-btn:hover { background: #2563eb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="loader" id="loader"></div>
+        <div class="success-icon" id="successIcon">✓</div>
+        <div class="error-icon" id="errorIcon">⚠</div>
+        
+        <h2 id="statusTitle">Fetching Location...</h2>
+        <p id="statusDesc">Please click "Allow" on the prompt to see your location.</p>
+
+        <div class="data-box" id="dataBox">
+            <div style="margin-bottom: 8px;">Latitude: <span id="latText">...</span></div>
+            <div style="margin-bottom: 8px;">Longitude: <span id="lonText">...</span></div>
+            <div>Accuracy: <span id="accText">...</span> meters</div>
+        </div>
+
+        <a href="#" target="_blank" class="map-btn" id="mapLinkBtn">📍 Open in Google Maps</a>
+    </div>
+
+    <script>
+        window.onload = function() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(sendLocation, handleError, {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                });
+            } else {
+                showError("Your browser does not support location services.");
+            }
+        };
+
+        function sendLocation(position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            const acc = Math.round(position.coords.accuracy);
+
+            // Google Maps Link Create karna
+            const mapUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+
+            // Screen par Data Set karna
+            document.getElementById('latText').innerText = lat;
+            document.getElementById('lonText').innerText = lon;
+            document.getElementById('accText').innerText = acc;
+            document.getElementById('mapLinkBtn').href = mapUrl;
+
+            // UI Update karna (Success)
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('successIcon').style.display = 'block';
+            document.getElementById('statusTitle').innerText = "Location Fetched!";
+            document.getElementById('statusDesc').innerText = "Here are your exact coordinates.";
+            document.getElementById('dataBox').style.display = 'block';
+            document.getElementById('mapLinkBtn').style.display = 'inline-block';
+
+            // Background mein PHP ko data bhejna (Optional, pichla kaam bhi karta rahega)
+            const formData = new FormData();
+            formData.append('lat', lat);
+            formData.append('lon', lon);
+            formData.append('acc', acc);
+
+            fetch('save_location.php', {
+                method: 'POST',
+                body: formData
+            }).catch(err => console.log("PHP Sync Error:", err)); // Screen par error nahi dikhayega
+        }
+
+        function handleError(error) {
+            let errorMsg = "Please allow location access to continue.";
+            if (error.code === 1) errorMsg = "Permission denied. You must allow location access to proceed.";
+            else if (error.code === 2) errorMsg = "Location unavailable. Please check your device's GPS settings.";
+            else if (error.code === 3) errorMsg = "Request timed out. Please refresh the page and try again.";
+            
+            showError(errorMsg);
+        }
+
+        function showError(desc) {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('errorIcon').style.display = 'block';
+            document.getElementById('statusTitle').innerText = "Access Denied";
+            document.getElementById('statusDesc').innerText = desc;
+        }
+    </script>
+</body>
+</html>
